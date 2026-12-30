@@ -266,10 +266,28 @@
     }
 
     return new Promise((resolve, reject) => {
-      const cleanHost = (host || "192.168.1.11").replace("ws://", "").replace("wss://", "").split("/")[0].trim();
+      const cleanHost = (host || "").replace("ws://", "").replace("wss://", "").split("/")[0].trim();
+      if (!cleanHost) {
+        isConnecting = false;
+        if (connBtn) {
+          connBtn.textContent = "Connect";
+          connBtn.disabled = false;
+        }
+        toast("Please enter your ESP32 IP address (e.g. 192.168.1.50).", true);
+        return reject(new Error("Missing ESP32 IP address"));
+      }
       const url = cleanHost.includes(":") ? `ws://${cleanHost}/` : `ws://${cleanHost}:8266/`;
       const passInput = document.getElementById("webreplPassInput")?.value;
-      const cleanPass = (password !== undefined && password !== null && password !== "" ? String(password) : (passInput || "1234")).trim() || "1234";
+      const cleanPass = (password !== undefined && password !== null && password !== "" ? String(password) : (passInput || "")).trim();
+      if (!cleanPass) {
+        isConnecting = false;
+        if (connBtn) {
+          connBtn.textContent = "Connect";
+          connBtn.disabled = false;
+        }
+        toast("Please enter your WebREPL password in PASS.", true);
+        return reject(new Error("Missing WebREPL password"));
+      }
 
       toast(`Connecting directly to WebREPL at ${cleanHost}...`);
       window.TerminalUI?.append(`\r\n[WebREPL] Connecting to ${url}...\r\n`);
@@ -733,8 +751,8 @@
         toast("Sent Ctrl+C Burst");
       } else if (action === "soft_reset") {
         const isWebRepl = activeDirectTransport.type === "webrepl";
-        const host = document.getElementById("webreplHostInput")?.value || "192.168.1.11";
-        const pass = document.getElementById("webreplPassInput")?.value || "1234";
+        const host = (document.getElementById("webreplHostInput")?.value || "").trim();
+        const pass = (document.getElementById("webreplPassInput")?.value || "").trim();
 
         await activeDirectTransport.write("\x04");
         window.TerminalUI?.append("\r\n[Control] Sent Ctrl+D (Soft Reboot). ESP32 is rebooting...\r\n");
@@ -848,21 +866,16 @@
     });
 
     const connMode = document.getElementById("connMode");
-    const hInput = document.getElementById("webreplHostInput");
-    const pInput = document.getElementById("webreplPassInput");
 
-    const savedHost = localStorage.getItem("esp32_webrepl_host");
-    const savedPass = localStorage.getItem("esp32_webrepl_pass");
-    if (savedHost && hInput) hInput.value = savedHost;
-    if (savedPass && pInput) pInput.value = savedPass;
-    hInput?.addEventListener("input", () => localStorage.setItem("esp32_webrepl_host", hInput.value.trim()));
-    pInput?.addEventListener("input", () => localStorage.setItem("esp32_webrepl_pass", pInput.value.trim()));
+    // Do NOT persist or auto-load old ESP32 IP, password, or mode across sessions/devices
+    try {
+      localStorage.removeItem("esp32_webrepl_host");
+      localStorage.removeItem("esp32_webrepl_pass");
+      localStorage.removeItem("esp32_conn_mode");
+    } catch (e) {}
 
     if (connMode) {
-      const savedMode = localStorage.getItem("esp32_conn_mode");
-      if (savedMode) {
-        connMode.value = savedMode;
-      } else if (location.hostname.includes("vercel.app")) {
+      if (location.hostname.includes("vercel.app")) {
         connMode.value = "webrepl"; // default to WebREPL on Vercel
       }
       const isWeb = connMode.value === "webrepl";
@@ -872,7 +885,6 @@
       if (wInputs) wInputs.style.display = isWeb ? "inline-flex" : "none";
 
       connMode.addEventListener("change", () => {
-        localStorage.setItem("esp32_conn_mode", connMode.value);
         const isWeb = connMode.value === "webrepl";
         if (sInputs) sInputs.style.display = isWeb ? "none" : "inline-flex";
         if (wInputs) wInputs.style.display = isWeb ? "inline-flex" : "none";

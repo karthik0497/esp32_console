@@ -139,9 +139,9 @@
 
               <span id="webreplInputs" style="display:none;align-items:center;gap:6px">
                 <span class="toolbar-label">ESP32 IP:</span>
-                <input id="webreplHostInput" class="input input-sm mono" value="192.168.1.11" placeholder="192.168.1.11" style="width:130px;font-weight:600" />
+                <input id="webreplHostInput" class="input input-sm mono" value="" placeholder="192.168.x.x" autocomplete="off" style="width:130px;font-weight:600" />
                 <span class="toolbar-label" style="margin-left:4px">PASS:</span>
-                <input id="webreplPassInput" class="input input-sm mono" type="text" value="1234" placeholder="Pass" title="WebREPL Password (configured on ESP32)" style="width:75px;font-weight:600;text-align:center" />
+                <input id="webreplPassInput" class="input input-sm mono" type="password" value="" placeholder="Password" autocomplete="new-password" title="WebREPL Password (configured on ESP32)" style="width:90px;font-weight:600;text-align:center" />
                 <span class="text-xs muted" style="padding:0 2px">port 8266</span>
               </span>
 
@@ -351,14 +351,14 @@
                 </div>
                 <div class="status-kv-list">
                   <span class="status-kv-key">Board Model:</span>
-                  <span id="devBoardModel" class="status-kv-val">Generic ESP32 Module</span>
+                  <span id="devBoardModel" class="status-kv-val">--</span>
 
                   <span class="status-kv-key">MicroPython:</span>
-                  <span id="devMpyVer" class="status-kv-val">v1.24.1 (2024-11-29)</span>
+                  <span id="devMpyVer" class="status-kv-val">--</span>
 
                   <span class="status-kv-key">CPU Clock:</span>
                   <div style="display:flex;align-items:center;gap:6px">
-                    <span id="cpuStat" class="status-kv-val" style="color:var(--accent)">160 MHz</span>
+                    <span id="cpuStat" class="status-kv-val" style="color:var(--accent)">--</span>
                     <select id="freqSelect" class="input input-sm" style="font-size:11px;padding:2px 6px;height:26px">
                       <option value="160" selected>160 MHz (Standard)</option>
                       <option value="240">240 MHz (Max Turbo)</option>
@@ -368,12 +368,12 @@
                   </div>
 
                   <span class="status-kv-key">MCU Core Temp:</span>
-                  <span id="devTempStat" class="status-kv-val">48.9 °C</span>
+                  <span id="devTempStat" class="status-kv-val">--</span>
 
                   <span class="status-kv-key">Last Boot Reset:</span>
                   <div style="display:flex;flex-direction:column">
-                    <span id="resetTitle" class="status-kv-val" style="color:var(--green)">PWRON_RESET</span>
-                    <span id="resetMeaning" class="text-xs muted">Clean power plug-in</span>
+                    <span id="resetTitle" class="status-kv-val">--</span>
+                    <span id="resetMeaning" class="text-xs muted">Connect &amp; refresh to read</span>
                   </div>
 
                   <span class="status-kv-key">Hardware MAC:</span>
@@ -390,26 +390,26 @@
               <div class="panel-card" style="gap:10px">
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px">
                   <h4 style="font-size:13px;font-weight:700">🌐 2. Wi-Fi &amp; WebREPL Network Config</h4>
-                  <span id="devWifiBadge" class="badge" style="background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.3);font-size:11px">Station (STA_IF)</span>
+                  <span id="devWifiBadge" class="badge" style="background:rgba(148,163,184,0.15);color:var(--muted);border:1px solid var(--border);font-size:11px">Not Connected</span>
                 </div>
                 <div class="status-kv-list">
                   <span class="status-kv-key">Wi-Fi Connection:</span>
-                  <span id="devWifiState" class="status-kv-val" style="color:var(--green)">Connected</span>
+                  <span id="devWifiState" class="status-kv-val muted">--</span>
 
                   <span class="status-kv-key">Active SSID:</span>
-                  <span id="devWifiSsid" class="status-kv-val">Airtel_bkar_9512</span>
+                  <span id="devWifiSsid" class="status-kv-val">--</span>
 
                   <span class="status-kv-key">Assigned IP:</span>
-                  <span id="devWifiIp" class="status-kv-val" style="color:var(--accent)">192.168.1.11</span>
+                  <span id="devWifiIp" class="status-kv-val" style="color:var(--accent)">--</span>
 
                   <span class="status-kv-key">Signal (RSSI):</span>
-                  <span id="devWifiRssi" class="status-kv-val">-40 dBm (Strong)</span>
+                  <span id="devWifiRssi" class="status-kv-val">--</span>
 
                   <span class="status-kv-key">WebREPL URL:</span>
-                  <span id="devWebreplState" class="status-kv-val" style="color:#a855f7">ws://192.168.1.11:8266</span>
+                  <span id="devWebreplState" class="status-kv-val" style="color:#a855f7">--</span>
 
                   <span class="status-kv-key">Saved Config:</span>
-                  <span id="devWifiSaved" class="status-kv-val">/wifi_config.json</span>
+                  <span id="devWifiSaved" class="status-kv-val">--</span>
                 </div>
                 <div style="display:flex;gap:8px;margin-top:auto;padding-top:6px">
                   <button type="button" id="devSwitchWebreplBtn" class="btn btn-sm btn-primary" style="flex:1">Switch Top Bar to WebREPL</button>
@@ -441,8 +441,8 @@
                 </div>
 
                 <div style="background:var(--bg-input);border-radius:6px;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:center;margin-top:auto">
-                  <span>Execution State: <strong id="devExecState" style="color:var(--green)">Prompt Ready</strong></span>
-                  <span class="muted text-xs">/main.py idle</span>
+                  <span>Execution State: <strong id="devExecState" class="muted">Not Connected</strong></span>
+                  <span class="muted text-xs">--</span>
                 </div>
               </div>
 
@@ -453,21 +453,8 @@
                   <span class="badge" style="background:rgba(59,130,246,0.15);color:var(--accent);font-size:11px">Partition (/)</span>
                 </div>
                 <div id="devRootFilesList" style="display:flex;flex-direction:column;gap:5px;max-height:125px;overflow-y:auto">
-                  <div class="file-mini-row" style="display:flex;justify-content:space-between;padding:5px 8px;background:var(--bg-input);border-radius:4px;font-size:12px;font-family:'JetBrains Mono',monospace">
-                    <span>📄 /boot.py</span>
-                    <span class="muted">Auto-Connect &amp; WebREPL</span>
-                  </div>
-                  <div class="file-mini-row" style="display:flex;justify-content:space-between;padding:5px 8px;background:var(--bg-input);border-radius:4px;font-size:12px;font-family:'JetBrains Mono',monospace">
-                    <span>📄 /wifi_config.json</span>
-                    <span class="muted">Credentials</span>
-                  </div>
-                  <div class="file-mini-row" style="display:flex;justify-content:space-between;padding:5px 8px;background:var(--bg-input);border-radius:4px;font-size:12px;font-family:'JetBrains Mono',monospace">
-                    <span>📄 /wifi_manager.py</span>
-                    <span class="muted">AP Fallback Portal</span>
-                  </div>
-                  <div class="file-mini-row" style="display:flex;justify-content:space-between;padding:5px 8px;background:var(--bg-input);border-radius:4px;font-size:12px;font-family:'JetBrains Mono',monospace">
-                    <span>📄 /webrepl_cfg.py</span>
-                    <span class="muted">Password Hash</span>
+                  <div class="file-mini-row" style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--bg-input);border-radius:4px;font-size:12px">
+                    <span class="muted">Connect an ESP32 and click Refresh Device Status to list flash files.</span>
                   </div>
                 </div>
                 <div style="display:flex;gap:8px;margin-top:auto;padding-top:4px">
@@ -725,10 +712,10 @@
 <script src="/static/js/learning.js?v=14"></script>
 <script src="/static/js/terminal.js?v=14"></script>
 <script src="/static/js/files.js?v=15"></script>
-<script src="/static/js/wifi.js?v=14"></script>
+<script src="/static/js/wifi.js?v=16"></script>
 <script src="/static/js/metrics.js?v=14"></script>
 <script src="/static/js/flasher.js?v=14"></script>
 <script src="/static/js/logs.js?v=14"></script>
-<script src="/static/js/app.js?v=15"></script>
+<script src="/static/js/app.js?v=16"></script>
 </body>
 </html>

@@ -247,9 +247,9 @@
 
     document.getElementById("switchWebReplBtn")?.addEventListener("click", () => {
       const hint = document.getElementById("webreplTargetHint");
-      const ip = (hint ? hint.dataset.ip || hint.textContent.match(/\d+\.\d+\.\d+\.\d+/)?.[0] : null) || "192.168.1.11";
+      const ip = (hint ? hint.dataset.ip || hint.textContent.match(/\d+\.\d+\.\d+\.\d+/)?.[0] : null) || "";
       const pwInput = document.getElementById("webreplSetupPass");
-      const pw = pwInput ? pwInput.value || "12346789" : "12346789";
+      const pw = pwInput ? pwInput.value.trim() : "";
       const connMode = document.getElementById("connMode");
       if (connMode) {
         connMode.value = "webrepl";
@@ -257,10 +257,10 @@
       }
       const hostIn = document.getElementById("webreplHostInput");
       const passIn = document.getElementById("webreplPassInput");
-      if (ip && hostIn) hostIn.value = ip;
+      if (hostIn) hostIn.value = ip;
       if (passIn) passIn.value = pw;
       window.App.switchTab?.("terminal");
-      window.App.toast(`Switched Top Bar to WebREPL (ws://${ip}:8266) — click Connect!`);
+      window.App.toast(ip ? `Switched Top Bar to WebREPL (ws://${ip}:8266) — click Connect!` : "Switched Top Bar to WebREPL — enter your ESP32 IP & password.");
     });
   }
 
