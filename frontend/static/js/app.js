@@ -338,12 +338,13 @@
             rec[18 + i] = i < nameBytes.length ? nameBytes[i] : 0;
           }
 
+          const timeoutMs = Math.max(20000, 15000 + Math.ceil(fsize / 1024) * 500);
           const timeout = setTimeout(() => {
             if (pendingBinaryTransfer) {
               pendingBinaryTransfer = null;
-              rej(new Error("WebREPL file transfer timed out (15s)"));
+              rej(new Error(`WebREPL file transfer timed out (${Math.round(timeoutMs / 1000)}s)`));
             }
-          }, 15000);
+          }, timeoutMs);
 
           pendingBinaryTransfer = {
             state: 11, // waiting for header ack
@@ -361,8 +362,9 @@
             },
           };
 
-          // Send header binary frame
-          socket.send(rec);
+          // Send header split into 10 + 72 bytes (official webrepl_cli framing for broad ESP32 compatibility)
+          socket.send(rec.slice(0, 10));
+          socket.send(rec.slice(10));
         });
       };
 
@@ -413,16 +415,43 @@
             if (pendingBinaryTransfer.state === 11) {
               // First response (header acknowledged)
               if (code === 0) {
-                // Send file content in 1024-byte chunks
+                // Send file content in 1024-byte chunks with pacing & backpressure so large files
+                // don't overflow ESP32 lwIP TCP buffers or slow flash writes.
                 const fb = pendingBinaryTransfer.fileBytes;
-                if (fb.length === 0) {
-                  socket.send(new Uint8Array(0));
-                } else {
-                  for (let offset = 0; offset < fb.length; offset += 1024) {
-                    socket.send(fb.slice(offset, offset + 1024));
-                  }
-                }
+                const transferRef = pendingBinaryTransfer;
                 pendingBinaryTransfer.state = 12;
+                (async () => {
+                  try {
+                    if (fb.length === 0) {
+                      socket.send(new Uint8Array(0));
+                      return;
+                    }
+                    const chunkSize = 1024;
+                    const totalChunks = Math.ceil(fb.length / chunkSize);
+                    for (let offset = 0, idx = 1; offset < fb.length; offset += chunkSize, idx++) {
+                      if (pendingBinaryTransfer !== transferRef || socket.readyState !== WebSocket.OPEN) {
+                        return;
+                      }
+                      // Wait briefly if WebSocket send buffer is backed up
+                      let waited = 0;
+                      while (socket.bufferedAmount > 4096 && waited < 5000 && socket.readyState === WebSocket.OPEN) {
+                        await new Promise((r) => setTimeout(r, 20));
+                        waited += 20;
+                      }
+                      socket.send(fb.slice(offset, offset + chunkSize));
+                      if (totalChunks > 8 && (idx % 8 === 0 || idx === totalChunks)) {
+                        window.TerminalUI?.append(`[Files] Sent ${Math.min(offset + chunkSize, fb.length)}/${fb.length} bytes (${Math.round((idx / totalChunks) * 100)}%)\r\n`);
+                      }
+                      if (offset + chunkSize < fb.length) {
+                        await new Promise((r) => setTimeout(r, 15));
+                      }
+                    }
+                  } catch (sendErr) {
+                    if (pendingBinaryTransfer === transferRef) {
+                      transferRef.reject(sendErr);
+                    }
+                  }
+                })();
               } else {
                 pendingBinaryTransfer.reject(new Error(`WebREPL rejected file header for ${pendingBinaryTransfer.destName} (code: ${code})`));
               }
@@ -484,6 +513,9 @@
         clearTimeout(authTimer);
         isConnecting = false;
         activeDirectSocket = null;
+        if (pendingBinaryTransfer) {
+          pendingBinaryTransfer.reject(new Error("WebREPL socket error during file transfer"));
+        }
         if (connBtn) {
           connBtn.disabled = false;
           connBtn.textContent = "Connect";
@@ -513,6 +545,9 @@
         clearTimeout(authTimer);
         isConnecting = false;
         activeDirectSocket = null;
+        if (pendingBinaryTransfer) {
+          pendingBinaryTransfer.reject(new Error("WebREPL connection closed during file transfer"));
+        }
         if (connBtn) {
           connBtn.disabled = false;
           connBtn.textContent = "Connect";

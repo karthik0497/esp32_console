@@ -158,8 +158,11 @@ class WebReplTransport(DeviceTransport):
         chunk_size = 1024
         for i in range(0, sz, chunk_size):
             await self._ws.send(data[i : i + chunk_size])
+            if i + chunk_size < sz:
+                await asyncio.sleep(0.015)
 
-        final_resp = await asyncio.wait_for(self._bin_queue.get(), timeout=10.0)
+        final_timeout = max(15.0, 10.0 + (sz / 1024.0) * 0.4)
+        final_resp = await asyncio.wait_for(self._bin_queue.get(), timeout=final_timeout)
         sig, code = struct.unpack("<2sH", final_resp[:4])
         if sig != b"WB" or code != 0:
             raise RuntimeError(f"WebREPL PUT confirmation failed: sig={sig!r}, code={code}")

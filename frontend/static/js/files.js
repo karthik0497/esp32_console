@@ -81,12 +81,13 @@
     }
 
     // 2. Safe base64 chunked write for Web Serial (USB) or fallback
-    window.App.sendWsInput("\r\n\x03\x03\r\n");
+    // Keep each REPL line under ESP32's 128-byte hardware UART RX FIFO (64 b64 chars + wrapper ≈ 97 bytes)
+    await window.App.sendWsInput("\r\n\x03\x03\r\n");
     await new Promise((r) => setTimeout(r, 250));
 
-    window.App.sendWsInput("import ubinascii\r\n");
-    await new Promise((r) => setTimeout(r, 100));
-    window.App.sendWsInput(`_f = open('${normPath}', 'wb')\r\n`);
+    await window.App.sendWsInput("import os, ubinascii\r\n");
+    await new Promise((r) => setTimeout(r, 120));
+    await window.App.sendWsInput(`_f = open('${normPath}', 'wb')\r\n`);
     await new Promise((r) => setTimeout(r, 150));
 
     let binary = "";
@@ -96,16 +97,27 @@
     }
     const b64 = btoa(binary);
 
-    const chunkSize = 256;
-    for (let offset = 0; offset < b64.length; offset += chunkSize) {
+    const chunkSize = 64;
+    const isWebRepl = transport?.type === "webrepl";
+    const chunkDelay = isWebRepl ? 60 : 35;
+    const totalChunks = Math.ceil(b64.length / chunkSize);
+    for (let offset = 0, idx = 1; offset < b64.length; offset += chunkSize, idx++) {
       const chunk = b64.slice(offset, offset + chunkSize);
-      window.App.sendWsInput(`_f.write(ubinascii.a2b_base64('${chunk}'))\r\n`);
-      await new Promise((r) => setTimeout(r, 80));
+      await window.App.sendWsInput(`_f.write(ubinascii.a2b_base64('${chunk}'))\r\n`);
+      if (totalChunks > 16 && (idx % 16 === 0 || idx === totalChunks)) {
+        const pct = Math.round((idx / totalChunks) * 100);
+        window.TerminalUI?.append(`[Files] Writing chunk ${idx}/${totalChunks} (${pct}%)...\r\n`);
+      }
+      await new Promise((r) => setTimeout(r, chunkDelay));
     }
 
-    window.App.sendWsInput(`_f.close()\r\n`);
+    await window.App.sendWsInput(`_f.close()\r\n`);
     await new Promise((r) => setTimeout(r, 150));
-    window.App.sendWsInput(`print('\\n>>> [FILE SAVED] ${normPath} (${utf8Bytes.length} bytes) saved successfully!\\n')\r\n`);
+    await window.App.sendWsInput(`_sz = os.stat('${normPath}')[6]\r\n`);
+    await new Promise((r) => setTimeout(r, 120));
+    await window.App.sendWsInput(
+      `print('\\n>>> [FILE SAVED] ${normPath}:', _sz, 'bytes (expected ${utf8Bytes.length})', 'OK' if _sz == ${utf8Bytes.length} else 'MISMATCH!')\r\n`
+    );
     await new Promise((r) => setTimeout(r, 150));
   }
 

@@ -329,19 +329,20 @@ class MicroPythonReplEngine:
             "if p and p != '/':\n    parts = [x for x in p.split('/') if x]\n    cur = ''\n    for pt in parts:\n        cur += '/' + pt\n        try: os.mkdir(cur)\n        except OSError: pass",
             f"f = open({norm_path!r}, 'wb')",
         ]
-        # Send base64 in 384-char chunks so Raw REPL lines stay compact
-        for i in range(0, len(b64), 384):
-            chunk = b64[i : i + 384]
+        # Send base64 in 128-char chunks so Raw REPL lines stay compact for ESP32 UART/USB buffers
+        for i in range(0, len(b64), 128):
+            chunk = b64[i : i + 128]
             lines.append(f"f.write(binascii.a2b_base64({chunk!r}))")
         lines.append("f.close()")
         lines.append("print('OK')")
 
         snippet = "\n".join(lines) + "\n"
+        upload_timeout = max(20.0, 15.0 + (len(content) / 1024.0) * 0.8)
         await self.exec_raw(
             snippet,
             action=f"Upload {norm_path} ({len(content)} bytes)",
             explanation=f"Creates parent directories if needed and writes `{norm_path}` onto ESP32 flash storage using safe Base64 chunks.",
-            timeout=20.0,
+            timeout=upload_timeout,
         )
 
     async def delete_path(self, path: str) -> None:
